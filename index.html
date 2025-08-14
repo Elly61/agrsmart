@@ -1,0 +1,156 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>🎁 A Tiny Birthday Surprise</title>
+  <meta name="description" content="A tiny interactive birthday surprise you can share as a link." />
+  <style>
+    :root{
+      --bg: #0f172a; /* slate-900 */
+      --card: #111827cc; /* gray-900/80 */
+      --text: #e5e7eb; /* gray-200 */
+      --muted:#94a3b8; /* slate-400 */
+      --accent:#fbbf24; /* amber-400 */
+      --accent-2:#60a5fa; /* blue-400 */
+      --ok:#22c55e; /* green-500 */
+      --warn:#f43f5e; /* rose-500 */
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh; display:grid; place-items:center;
+      background: radial-gradient(1000px 600px at 20% -10%, #1f2937, transparent 60%),
+                  radial-gradient(800px 600px at 120% 20%, #0b1020, transparent 60%),
+                  var(--bg);
+      color:var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    .card{
+      width:min(94vw, 520px);
+      background: linear-gradient(180deg, #0b1020, #0b1020) padding-box,
+                  linear-gradient(135deg, #334155, #0ea5e9, #f59e0b) border-box;
+      border: 2px solid transparent;
+      border-radius: 24px; padding: 28px; box-shadow: 0 20px 60px #0009;
+    }
+    h1{font-size: clamp(1.4rem, 2vw + 1rem, 2rem); margin:0 0 12px}
+    p{margin: 0 0 16px; color: var(--muted); line-height:1.6}
+    .btnrow{display:flex; gap:12px; flex-wrap:wrap; margin-top:16px}
+    button{
+      appearance:none; border:none; cursor:pointer; border-radius:16px; padding:12px 18px; font-weight:600;
+      background:#1f2937; color:var(--text); box-shadow: inset 0 0 0 1.5px #334155; transition: transform .06s ease, box-shadow .2s ease;
+    }
+    button:hover{ transform: translateY(-1px); box-shadow: inset 0 0 0 1.5px #64748b, 0 8px 24px #0006}
+    .btn-primary{ background: linear-gradient(135deg, #0ea5e9, #22d3ee); color:#001019 }
+    .btn-warn{ background: linear-gradient(135deg, #f43f5e, #fb7185); color:#300 }.badge{display:inline-block; padding:6px 10px; border-radius:999px; font-size:.82rem; background:#111827; color:#cbd5e1; border:1px solid #374151}
+
+/* Modal */
+dialog{ width:min(92vw, 440px); border:none; padding:0; border-radius:18px; background:#0b1020; color:var(--text);
+        box-shadow:0 30px 90px #000c }
+dialog::backdrop{ background:#0008 }
+.modal{ padding:22px; border:2px solid transparent;
+        background: linear-gradient(180deg, #0b1020, #0b1020) padding-box,
+                    linear-gradient(135deg, #22d3ee, #f59e0b) border-box; border-radius:18px }
+.modal h2{ margin:0 0 10px; font-size:1.25rem }
+.modal p{ margin:0 0 16px }
+.right{ display:flex; gap:10px; justify-content:flex-end }
+
+/* Emoji confetti */
+.confetti{ position:fixed; inset:0; pointer-events:none; overflow:hidden }
+.piece{ position:absolute; font-size:24px; animation: fall 1600ms linear forwards }
+@keyframes fall{
+  to{ transform: translateY(110vh) rotate(720deg); opacity:0 }
+}
+.footer{ margin-top:18px; font-size:.8rem; color:#94a3b8 }
+
+  </style>
+</head>
+<body>
+  <main class="card" aria-live="polite">
+    <span class="badge">🎉 Surprise</span>
+    <h1>Hey there — quick check‑in!</h1>
+    <p id="line1">How was your day?</p>
+    <p id="line2">How are you? How do you feel?</p>
+    <p id="line3">This is my tiny present for your birthday — it’s all I’ve got, and it’s from the heart. 💛</p><div class="btnrow" id="choiceRow">
+  <button class="btn-primary" id="thanksBtn">Thanks</button>
+  <button class="btn-warn" id="ignoreBtn">Ignore</button>
+</div>
+
+<div class="footer">Tap a button to continue</div>
+
+  </main>  <!-- Modals -->  <dialog id="modal">
+    <div class="modal">
+      <h2 id="modalTitle">Hey!</h2>
+      <p id="modalBody">Modal body</p>
+      <div class="right">
+        <button id="closeBtn">OK</button>
+      </div>
+    </div>
+  </dialog>  <dialog id="coffee">
+    <div class="modal">
+      <h2>☕ Coffee date?</h2>
+      <p>Can I take you for a cup of coffee?</p>
+      <div class="right">
+        <button id="coffeeYes" class="btn-primary">Yes</button>
+        <button id="coffeeNo">Maybe later</button>
+      </div>
+    </div>
+  </dialog>  <div class="confetti" id="confetti" aria-hidden="true"></div>  <script>
+    const modal = document.getElementById('modal');
+    const coffee = document.getElementById('coffee');
+    const thanksBtn = document.getElementById('thanksBtn');
+    const ignoreBtn = document.getElementById('ignoreBtn');
+    const closeBtn = document.getElementById('closeBtn');
+    const title = document.getElementById('modalTitle');
+    const body = document.getElementById('modalBody');
+    const confetti = document.getElementById('confetti');
+    const coffeeYes = document.getElementById('coffeeYes');
+    const coffeeNo = document.getElementById('coffeeNo');
+
+    function openModal(t, b){
+      title.textContent = t; body.textContent = b; modal.showModal();
+    }
+
+    function burst(){
+      // lightweight emoji confetti
+      const emojis = ['🎉','✨','🎊','💛','😊','🥳'];
+      for(let i=0;i<40;i++){
+        const span = document.createElement('span');
+        span.className='piece';
+        span.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+        span.style.left = Math.random()*100 + 'vw';
+        span.style.top = '-5vh';
+        span.style.animationDelay = Math.random()*0.6 + 's';
+        confetti.appendChild(span);
+        setTimeout(()=> span.remove(), 2000);
+      }
+    }
+
+    ignoreBtn.addEventListener('click', ()=>{
+      openModal('Hey…', 'Come on, why so rude? 😅');
+    });
+
+    thanksBtn.addEventListener('click', ()=>{
+      openModal('Yay!', 'Come on, just a smile 😊');
+      // After they close, ask for coffee
+      modal.addEventListener('close', onThanksCloseOnce, { once: true });
+    });
+
+    function onThanksCloseOnce(){
+      setTimeout(()=> coffee.showModal(), 250);
+    }
+
+    closeBtn.addEventListener('click', ()=> modal.close());
+
+    coffeeYes.addEventListener('click', ()=>{
+      coffee.close();
+      burst();
+      openModal('It’s a date! ☕', 'I’ll text you the place and time. Happy Birthday! 🥳');
+    });
+
+    coffeeNo.addEventListener('click', ()=>{
+      coffee.close();
+      openModal('All good! 😊', 'No pressure. The invitation stands — whenever you feel like it.');
+    });
+
+    // Accessibility: close on Esc with graceful state
+    [modal, coffee].forEach(d => d.addEventListener('cancel', e => { e.preventDefault(); d.close(); }));
+  </script></body>
+</html>
